@@ -216,6 +216,187 @@ DEFINE INDEX OVERWRITE idx_documents_stickied ON documents FIELDS stickied;
 """ 
 
 
+journal_entries_table_schema = raw"""
+DEFINE NAMESPACE IF NOT EXISTS radmta;
+DEFINE DATABASE IF NOT EXISTS natalism;
+USE NS radmta DB natalism;
+
+DEFINE TABLE OVERWRITE journal_entries SCHEMAFULL
+    COMMENT "Unified methodological journal. entry_type selects Codebook / Familiarization / Charting (Gemini) plus merge, partition, recurrence, reflexivity (RAD-MTA). Not decoder_audits.";
+
+-- ── Author & time (prototype + audit) ─────────────────────────────────────
+DEFINE FIELD OVERWRITE author_first_name ON journal_entries TYPE string;
+DEFINE FIELD OVERWRITE author_last_name ON journal_entries TYPE string;
+DEFINE FIELD OVERWRITE author_email ON journal_entries TYPE string;
+
+DEFINE FIELD OVERWRITE created_utc ON journal_entries TYPE int
+    VALUE <int>$value
+    COMMENT "Unix seconds UTC.";
+
+DEFINE FIELD OVERWRITE created_utc_datetime ON journal_entries TYPE option<datetime>
+    COMPUTED time::from_unix(created_utc);
+
+-- ── Tab selector (Gemini three + RAD-MTA) ─────────────────────────────────
+DEFINE FIELD OVERWRITE entry_type ON journal_entries TYPE string
+    ASSERT $value INSIDE [
+        "codebook",
+        "familiarization",
+        "charting",
+        "merge",
+        "partition_rule",
+        "recurrence_rule",
+        "reflexivity",
+        "negative_case",
+        "general"
+    ]
+    COMMENT "codebook=family1; familiarization=family2; charting=family3.";
+
+DEFINE FIELD OVERWRITE phase ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "region_map",
+        "codebook_open",
+        "codebook_frozen",
+        "reliability_audit",
+        "post_model",
+        "integration"
+    ]
+    COMMENT "Score-blind until post_model/integration rules in methods.";
+
+DEFINE FIELD OVERWRITE title ON journal_entries TYPE string;
+DEFINE FIELD OVERWRITE body ON journal_entries TYPE string
+    COMMENT "Free narrative; appendices can quote from here.";
+
+-- ── Corpus links (all types) ─────────────────────────────────────────────
+DEFINE FIELD OVERWRITE related_document_ids ON journal_entries TYPE array<string> DEFAULT []
+    COMMENT "documents ids or Reddit fullnames (t1_/t3_).";
+
+DEFINE FIELD OVERWRITE link_id ON journal_entries TYPE option<string>
+    COMMENT "Post fullname for thread-level memos (familiarization).";
+
+DEFINE FIELD OVERWRITE region_id ON journal_entries TYPE option<string>;
+DEFINE FIELD OVERWRITE cluster_id ON journal_entries TYPE option<int>;
+
+DEFINE FIELD OVERWRITE extract_set ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "calibration",
+        "exemplar",
+        "held_out",
+        "integration",
+        "none"
+    ]
+    COMMENT "Must match documents.extract_set; never integration if used in codebook α.";
+
+-- ── Codebook evolution log (Gemini tab 1) ───────────────────────────────
+DEFINE FIELD OVERWRITE code_name ON journal_entries TYPE option<string>;
+DEFINE FIELD OVERWRITE code_version ON journal_entries TYPE option<string>
+    COMMENT "e.g. v1.0, v1.1; bump on definition/boundary change.";
+
+DEFINE FIELD OVERWRITE code_family ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "strategy",
+        "social_type",
+        "norm",
+        "other"
+    ];
+
+DEFINE FIELD OVERWRITE action ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "created",
+        "split",
+        "merged",
+        "retired",
+        "revised",
+        "accepted",
+        "refused_merge",
+        "accepted_merge"
+    ]
+    COMMENT "Codebook + region-merge actions.";
+
+DEFINE FIELD OVERWRITE prior_code_name ON journal_entries TYPE option<string>
+    COMMENT "When action=split, name before split.";
+
+DEFINE FIELD OVERWRITE definition_snapshot ON journal_entries TYPE option<string>
+    COMMENT "Definition at this version (Gemini: Definition column).";
+
+DEFINE FIELD OVERWRITE boundary_rules_snapshot ON journal_entries TYPE option<string>
+    COMMENT "Inclusion/exclusion at this version.";
+
+DEFINE FIELD OVERWRITE rationale ON journal_entries TYPE option<string>
+    COMMENT "Trigger / rationale (Gemini: Rationale column).";
+
+DEFINE FIELD OVERWRITE triggering_extract_ids ON journal_entries TYPE array<string> DEFAULT []
+    COMMENT "Extracts that triggered create/split/retire (Gemini: Triggering Data).";
+
+DEFINE FIELD OVERWRITE alpha_value ON journal_entries TYPE option<float>
+    COMMENT "Per-code α when action=revised after reliability.";
+
+-- ── Familiarization memos (Gemini tab 2) ───────────────────────────────
+DEFINE FIELD OVERWRITE memo_subject ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "extract",
+        "thread",
+        "region"
+    ];
+
+DEFINE FIELD OVERWRITE contextual_summary ON journal_entries TYPE option<string>
+    COMMENT "Holistic read: post + parent + comment setting.";
+
+DEFINE FIELD OVERWRITE outliers_anomalies ON journal_entries TYPE option<string>;
+
+DEFINE FIELD OVERWRITE potential_code_links ON journal_entries TYPE array<string> DEFAULT []
+    COMMENT "Working code names or sensitizing ideas; not deductive parent codes.";
+
+DEFINE FIELD OVERWRITE thread_reply_count ON journal_entries TYPE option<int>
+    COMMENT "Descriptive context only (Gemini: 42 replies).";
+
+-- ── Charting & audit trail (Gemini tab 3) ──────────────────────────────
+DEFINE FIELD OVERWRITE chart_row ON journal_entries TYPE option<string>
+    COMMENT "Framework: cluster/region id.";
+
+DEFINE FIELD OVERWRITE chart_column ON journal_entries TYPE option<string>
+    COMMENT "Family or code name for cell.";
+
+DEFINE FIELD OVERWRITE matrix_mark ON journal_entries TYPE option<string>
+    ASSERT $value == NONE OR $value INSIDE [
+        "consistent",
+        "complementary",
+        "inconclusive",
+        "inconsistent"
+    ]
+    COMMENT "RQ3 integration only; reference region gets account not mark.";
+
+DEFINE FIELD OVERWRITE charting_note ON journal_entries TYPE option<string>
+    COMMENT "How cells were summarized/charted.";
+
+DEFINE FIELD OVERWRITE reflexive_check ON journal_entries TYPE option<string>
+    COMMENT "Methodological/reflexive check (tone, score-blind, etc.).";
+
+DEFINE FIELD OVERWRITE anchor_extract_id ON journal_entries TYPE option<string>
+    COMMENT "Quote-bearing extract (Gemini: Reply #18).";
+
+DEFINE FIELD OVERWRITE anchor_quote ON journal_entries TYPE option<string>
+    COMMENT "Verbatim anchor; must match source when cited.";
+
+DEFINE FIELD OVERWRITE feeds_region_account ON journal_entries TYPE option<string>
+    COMMENT "Qualitative account for region; not census theme as outcome.";
+
+DEFINE FIELD OVERWRITE alternate_mark_recorded ON journal_entries TYPE option<string>
+    COMMENT "If cautious mark chosen over stronger (Section 3.7).";
+
+-- ── Bridge to decoder (optional) ───────────────────────────────────────
+DEFINE FIELD OVERWRITE decoder_audit_id ON journal_entries TYPE option<record>
+    COMMENT "Link to decoder_audits when human responds to a draft.";
+
+-- ── Indexes ──────────────────────────────────────────────────────────────
+DEFINE INDEX OVERWRITE idx_journal_created ON journal_entries FIELDS created_utc;
+DEFINE INDEX OVERWRITE idx_journal_type ON journal_entries FIELDS entry_type;
+DEFINE INDEX OVERWRITE idx_journal_phase ON journal_entries FIELDS phase;
+DEFINE INDEX OVERWRITE idx_journal_code ON journal_entries FIELDS code_name;
+DEFINE INDEX OVERWRITE idx_journal_region ON journal_entries FIELDS region_id;
+DEFINE INDEX OVERWRITE idx_journal_link ON journal_entries FIELDS link_id;
+
+"""
+
 function put_some!(d, k, v)
     v === nothing || (d[k] = v)
     return d

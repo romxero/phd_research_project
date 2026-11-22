@@ -50,18 +50,117 @@ const TEI_USER = "root"
 const TEI_PASS = "root"
 
 
+# tei configurations for emotions classification 
+const TEI_PORT_EMOTIONS = 65004
+const TEI_HOST_EMOTIONS = "localhost"
+const TEI_USER_EMOTIONS = "root"
+const TEI_PASS_EMOTIONS = "root"
+
 const MAX_TOKENS = 8192
 const BODY = 8190  # 8192 minus [CLS] + [SEP]
 
 
-const EMBEDDING_MODEL = "Alibaba-NLP/gte-modernbert-base"
-const RERANKING_MODEL = "Alibaba-NLP/gte-reranker-modernbert-base"
+const EMBEDDING_MODEL = "Alibaba-NLP/gte-modernbert-base" # general text embedding model
+const RERANKING_MODEL = "Alibaba-NLP/gte-reranker-modernbert-base" # reranking model for text embedding
+const EMOTIONS_MODEL = "cirimus/modernbert-large-go-emotions" # emotions classification model
+
+
+
+"""
+
+
+| Preprocessing Step | Action | Why It Matters for Emotion Models |
+| :--- | :--- | :--- |
+| **Punctuation & Casing** | **Keep** | Exclamation marks (`!`), question marks (`?`), and ALL CAPS directly signal intensity, anger, or excitement. |
+| **Emojis & Emoticons** | **Keep** | Emojis (e.g., 😭, 🙄, 🔥) act as strong explicit emotion anchors in social media data. |
+| **Stop Words** | **Keep** | Words like *"not"*, *"never"*, or *"but"* flip sentiment and emotional polarity entirely. |
+| **Raw URLs & User Mentions** | **Replace or Strip** | Raw `https://...` links and `@usernames` waste token space without adding emotional context. Replace them with generic tokens (like `[URL]` or `@user`) or remove them. |
+| **HTML Entities & Artifacts** | **Strip** | Clean up encoding glitches like `&amp;`, `&gt;`, or broken Unicode characters (`\u200b`) so they don't split into noisy subword tokens. |
+| **Whitespace & Markdown** | **Normalize** | Collapse excessive newlines or Reddit markdown quotes (`>`) into clean spaces so the model focuses on the author's actual words. |
+ 
+
+
+"""
 
 
 function get_embedding(text::String)::Array{Float32, 1}
-HTTP.get("http://$(TEI_HOST):$(TEI_PORT)/embedding", headers=["Authorization" => "Bearer $(TEI_PASS)"], body=text)
+    HTTP.get("http://$(TEI_HOST):$(TEI_PORT)/embedding", headers=["Authorization" => "Bearer $(TEI_PASS)"], body=text)
 
 end 
+
+
+
+function write_to_journal(text::String, emotions::Vector{Dict{String, Any}})::Nothing
+    _dict_body_payload = Dict{String, Any}(
+        "text" => text,
+        "emotions" => emotions
+    )
+
+    _headers = [
+        "Accept" => "application/json",
+        "Content-Type" => "application/json",
+    ]
+
+
+end 
+# Convert the keys to just
+## Dict(pairs(d["label"] => Float32(d["score"]) for d in parsed)
+
+# get the emotions for a given text, returns a vector of dictionaries
+function get_emotions(text::String)::Vector{Dict{String, Any}}
+
+    # the text to get the emotions for
+    # the body payload for the request
+    _dict_body_payload = Dict{String, Any}(
+        "inputs" => text
+    )
+
+    # the headers for the request
+    _headers = [
+        "Accept" => "application/json",
+        "Content-Type" => "application/json",
+    ]
+    
+    # make and HTML POST request to the emotions model
+    _response_payload = HTTP.post("http://$(TEI_HOST_EMOTIONS):$(TEI_PORT_EMOTIONS)/predict", headers=_headers, body=JSON.json(_dict_body_payload))
+   
+    # check if the request was successful
+    if _response_payload.status == 200 || error("Failed to get emotions: $(_response_payload.status)")
+        return JSON.parse(String(_response_payload.body))
+    end
+   
+end 
+
+
+#calculate the probability of the emotions for a given text, returns a vector of dictionaries
+
+function convert_emotions_labels_to_sentiment_labels(emotions::Vector{Dict{String, Any}})::Vector{Dict{String, Any}}
+
+    _positive = ["joy", "excitement", "gratitude", "admiration", "amusement", "love", "approval", "caring", "optimism", "pride", "relief", "desire"]
+    _negative = ["sadness", "anger", "disappointment", "fear", "disgust", "shame", "guilt", "regret", "boredom", "confusion", "embarrassment", "disapproval"]
+    _neutral = ["neutral"]
+
+    _sentiment_labels = Dict{String, Any}(
+        "positive" => _positive,
+        "negative" => _negative,
+        "neutral" => _neutral
+    )
+
+    return _sentiment_labels
+end
+
+
+
+
+
+
+function get_encoder_labels(text::String)::Dict{String, Any}
+
+
+end 
+
+
+
 
 
 
@@ -98,10 +197,10 @@ el la los las de del al un una unos unas que en por para con sin sobre entre des
 pero porque como cuando donde quien este esta estos estas eso muy mas menos tambien hay ser estar
 reddit comment comments post posts subreddit upvote downvote op edit edited https http www com org said lol lmao imo tbh btw deleted removed"""))
 
+
+
+
 """Run one SurrealQL statement over HTTP. Returns the decoded JSON result list."""
-
-
-
 function surreal_sql(q::String)
     hdrs = [
         "Accept" => "application/json",
