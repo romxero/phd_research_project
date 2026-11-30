@@ -67,8 +67,6 @@ const EMOTIONS_MODEL = "cirimus/modernbert-large-go-emotions" # emotions classif
 
 
 """
-
-
 | Preprocessing Step | Action | Why It Matters for Emotion Models |
 | :--- | :--- | :--- |
 | **Punctuation & Casing** | **Keep** | Exclamation marks (`!`), question marks (`?`), and ALL CAPS directly signal intensity, anger, or excitement. |
@@ -77,19 +75,16 @@ const EMOTIONS_MODEL = "cirimus/modernbert-large-go-emotions" # emotions classif
 | **Raw URLs & User Mentions** | **Replace or Strip** | Raw `https://...` links and `@usernames` waste token space without adding emotional context. Replace them with generic tokens (like `[URL]` or `@user`) or remove them. |
 | **HTML Entities & Artifacts** | **Strip** | Clean up encoding glitches like `&amp;`, `&gt;`, or broken Unicode characters (`\u200b`) so they don't split into noisy subword tokens. |
 | **Whitespace & Markdown** | **Normalize** | Collapse excessive newlines or Reddit markdown quotes (`>`) into clean spaces so the model focuses on the author's actual words. |
- 
-
-
 """
 
 
 function get_embedding(text::String)::Array{Float32, 1}
     HTTP.get("http://$(TEI_HOST):$(TEI_PORT)/embedding", headers=["Authorization" => "Bearer $(TEI_PASS)"], body=text)
 
-end 
+end
 
 
-
+# this function writes a journal entry to the database
 function write_to_journal(text::String, emotions::Vector{Dict{String, Any}})::Nothing
     _dict_body_payload = Dict{String, Any}(
         "text" => text,
@@ -125,39 +120,88 @@ function get_emotions(text::String)::Vector{Dict{String, Any}}
     _response_payload = HTTP.post("http://$(TEI_HOST_EMOTIONS):$(TEI_PORT_EMOTIONS)/predict", headers=_headers, body=JSON.json(_dict_body_payload))
    
     # check if the request was successful
-    if _response_payload.status == 200 || error("Failed to get emotions: $(_response_payload.status)")
+    if _response_payload.status == 200 
         return JSON.parse(String(_response_payload.body))
+    else 
+        error("Failed to get emotions: $(_response_payload.status)")
     end
    
-end 
+end
 
 
 #calculate the probability of the emotions for a given text, returns a vector of dictionaries
 
 function convert_emotions_labels_to_sentiment_labels(emotions::Vector{Dict{String, Any}})::Vector{Dict{String, Any}}
 
-    _positive = ["joy", "excitement", "gratitude", "admiration", "amusement", "love", "approval", "caring", "optimism", "pride", "relief", "desire"]
-    _negative = ["sadness", "anger", "disappointment", "fear", "disgust", "shame", "guilt", "regret", "boredom", "confusion", "embarrassment", "disapproval"]
-    _neutral = ["neutral"]
+    # the threshold for the emotions scores
+    _tau = 0.5
 
-    _sentiment_labels = Dict{String, Any}(
-        "positive" => _positive,
-        "negative" => _negative,
-        "neutral" => _neutral
-    )
+    # these are the labels that are used to group the emotions scores into sentiment labels.
+    # the positive emotions keys are the emotions that are considered positive.
+    _positive_keys = [
+        "amusement", "excitement", "joy", "love", "desire", "optimism",
+        "caring", "pride", "admiration", "gratitude", "relief", "approval",
+    ]
+    
+    # the negative emotions keys
+    _negative_keys = [
+        "fear", "nervousness", "remorse", "embarrassment", "disappointment",
+        "sadness", "grief", "disgust", "anger", "annoyance", "disapproval",
+    ]
+    
+    # the ambiguous emotions keys
+    _ambiguous_keys = [
+        "realization", "surprise", "curiosity", "confusion",
+    ]
+    
+    # the neutral emotions keys
+    _neutral_keys = ["neutral"]
 
-    return _sentiment_labels
+    
+    # create a dictionary of the emotions labels and their scores
+    _emotions_dict_conversion = Dict(e["label"] => e["score"] for e in emotions if e["score"] >= _tau)  # once per document
+    
+    # get the scores for the positive emotions labels
+    _positive_scores = get.(Ref(_emotions_dict_conversion), _positive_keys, 0.0)   # length 12, missing → 0.0
+    _negative_scores = get.(Ref(_emotions_dict_conversion), _negative_keys, 0.0)   # length 12, missing → 0.0
+    _neutral_scores = get.(Ref(_emotions_dict_conversion), _neutral_keys, 0.0)   # length 1, missing → 0.0
+    _ambiguous_scores = get.(Ref(_emotions_dict_conversion), _ambiguous_keys, 0.0)   # length 4, missing → 0.0
+    
+
+    # get the count of the neutral emotions labels
+    _neutral_scores_count = count(>=(_tau)),_neutral_scores)
+    _ambiguous_scores_count = count(>=(_tau)),_ambiguous_scores)
+    _positive_scores_count = count(>=(_tau)),_positive_scores)
+    _negative_scores_count = count(>=(_tau)),_negative_scores)
+
+
+    # group the hits by sentiment scores.
+    _group_hits = String[]
+    _positive_scores_count  > 0 && push!(_group_hits, "positive")
+    _negative_scores_count  > 0 && push!(_group_hits, "negative")
+    _ambiguous_scores_count > 0 && push!(_group_hits, "ambiguous")
+    _neutral_scores_count   > 0 && push!(_group_hits, "neutral")
+   
+    # sentiment (§3.4 style)
+    if isempty(_group_hits)
+        # fallback: e.g. argmax on full `emotions`
+    elseif _group_hits == ["neutral"] || (_neutral_scores_count > 0 && length(_group_hits) == 1 && only(_group_hits) == "neutral")
+        sentiment = "neutral"
+    elseif length(_group_hits) == 1
+        sentiment = only(_group_hits)
+    else
+        sentiment = "ambiguous"
+    end
+
+    # confidence: max among present scores that support (for ambiguous: max over all present in dict)
+    _supporting_scores = collect(values(_emotions_dict_conversion))
+    # refine: filter values by group == sentiment when not ambiguous
+    _confidence = isempty(_supporting_scores) ? 0.0 : maximum(_supporting_scores)
+
+    # calculate the mean of the scores for the positive, negative, neutral, and ambiguous emotions
 end
 
 
-
-
-
-
-function get_encoder_labels(text::String)::Dict{String, Any}
-
-
-end 
 
 
 
