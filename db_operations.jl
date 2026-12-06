@@ -25,6 +25,7 @@ using LinearAlgebra
 using Printf
 using Random
 using Statistics
+using Graphs
 import HDBSCAN
 import UMAP 
 
@@ -49,7 +50,6 @@ const TEI_PORT = 65003
 const TEI_USER = "root"
 const TEI_PASS = "root"
 
-
 # tei configurations for emotions classification 
 const TEI_PORT_EMOTIONS = 65004
 const TEI_HOST_EMOTIONS = "localhost"
@@ -63,8 +63,6 @@ const BODY = 8190  # 8192 minus [CLS] + [SEP]
 const EMBEDDING_MODEL = "Alibaba-NLP/gte-modernbert-base" # general text embedding model
 const RERANKING_MODEL = "Alibaba-NLP/gte-reranker-modernbert-base" # reranking model for text embedding
 const EMOTIONS_MODEL = "cirimus/modernbert-large-go-emotions" # emotions classification model
-
-
 
 """
 | Preprocessing Step | Action | Why It Matters for Emotion Models |
@@ -169,10 +167,10 @@ function convert_emotions_labels_to_sentiment_labels(emotions::Vector{Dict{Strin
     
 
     # get the count of the neutral emotions labels
-    _neutral_scores_count = count(>=(_tau)),_neutral_scores)
-    _ambiguous_scores_count = count(>=(_tau)),_ambiguous_scores)
-    _positive_scores_count = count(>=(_tau)),_positive_scores)
-    _negative_scores_count = count(>=(_tau)),_negative_scores)
+    _neutral_scores_count = count(>=(_tau),_neutral_scores)
+    _ambiguous_scores_count = count(>=(_tau),_ambiguous_scores)
+    _positive_scores_count = count(>=(_tau),_positive_scores)
+    _negative_scores_count = count(>=(_tau),_negative_scores)
 
 
     # group the hits by sentiment scores.
@@ -200,11 +198,6 @@ function convert_emotions_labels_to_sentiment_labels(emotions::Vector{Dict{Strin
 
     # calculate the mean of the scores for the positive, negative, neutral, and ambiguous emotions
 end
-
-
-
-
-
 
 
 
@@ -476,14 +469,11 @@ end
 ###############################################################################################
 
 
-function main()::Nothing
-    # create a connection pool to the surrealdb database
-    db = SurrealdbWS.Surreal("ws://$(SURREALDB_HOST):$(SURREALDB_PORT)/rpc", npool=SURREALDB_CONNECTION_POOL_SIZE)
-    SurrealdbWS.connect(db, timeout=SURREALDB_CONNECTION_TIMEOUT) # connect to the database
-    return nothing
-end
+#function main()::Nothing
+#    return nothing
+#end
 
 
 
 
-main()
+#main()

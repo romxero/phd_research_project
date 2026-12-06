@@ -9,6 +9,7 @@ Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 FreqTables = "da1fdf0e-e0ff-5433-a45f-9bb5ff651cb1"
 GLM = "38e38edf-8417-5370-95a0-9cbb8c7f171a"
 GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+Graphs = "86223c79-3864-5bf0-83f7-82e725a168b6"
 HDBSCAN = "4773fd7c-6dc0-4989-8854-e9e612562b10"
 HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
 HorseML = "cd092912-fa1d-4500-ad73-daf1b0b0bfff"
@@ -28,6 +29,7 @@ TextSearch = "7f6f6c8a-3b03-11e9-223d-e7d88259bd6c"
 UMAP = "c4f8c510-2410-5be4-91d7-4fbaeb39457e"
 WGLMakie = "276b4fcb-3e11-5398-bf8b-a0c2d153d008"
 WordCloud = "6385f0a0-cb03-45b6-9089-4e0acc74b26b"
+YAML = "ddb6d928-2868-570f-bddf-ab3f9cf99eb6"
 
 [sources]
 HorseML = {rev = "master", url = "https://github.com/MommaWatasu/HorseML.jl"}

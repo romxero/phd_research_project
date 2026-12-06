@@ -10,10 +10,13 @@ precompile
 
 # dependencies
 using HTTP # http library for making requests to the web
+
 # SurrealdbWS keeps one HTTP.jl connection per pool slot until the process exits.
 # On one Julia thread the default cap is 16. Schema (1) plus the two document
 # pools (8 + 8) passes that, and the next connect sits there until the 10s timeout.
 HTTP.set_default_connection_limit!(256)
+
+
 using JSON3 # json3 library for parsing json data. Deprecated but has quite a few dependencies in our package stack.
 using JSON # json library for parsing json data. More modern and has less dependencies in our package stack.
 using SurrealdbWS # surrealdbws library for interacting with the surrealdb database
