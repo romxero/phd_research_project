@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BibTeX → APA 7 (Hugging Face models)</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --panel:#fff; --ink:#16181d; --muted:#6b7280; --line:#e3e3df;
+    --accent:#f0b429; --accent-dk:#b57e00; --ok:#0f7b5f; --warn:#9a3412;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:28px 20px 56px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:22px}
+  h1{font-size:22px;letter-spacing:-.01em;margin:0 0 6px}
+  header p{margin:0;color:var(--muted);max-width:70ch;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .lbl{display:flex;justify-content:space-between;align-items:center;font-size:12px;
+       text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px;font-weight:600}
+  textarea{
+    width:100%;min-height:236px;resize:vertical;border:1px solid var(--line);border-radius:8px;
+    padding:12px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:#fcfcfb;color:var(--ink);outline:none;
+  }
+  textarea:focus{border-color:#c9c9c2;box-shadow:0 0 0 3px rgba(240,180,41,.18)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{
+    font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  button:hover{background:#faf9f5;border-color:#d6d6ce}
+  button.primary{background:var(--accent);border-color:#e0a720;font-weight:600}
+  button.primary:hover{background:#f5c14e}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:14px 0 0}
+  legend{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:0 4px}
+  .opt{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+  .opt select{
+    font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;
+  }
+  .opt input[type=checkbox]{accent-color:#b57e00;width:15px;height:15px}
+  .out-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
+  .out-head span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+  .ref{
+    border:1px solid var(--line);border-radius:8px;background:#fcfcfb;padding:14px;
+    font-size:15px;line-height:1.7;min-height:96px;overflow-wrap:anywhere;
+  }
+  .ref:focus{outline:none;border-color:#c9c9c2;box-shadow:0 0 0 3px rgba(240,180,41,.18);background:#fff}
+  .ref em,.ref i{font-style:italic}
+  .intext{font-size:14.5px;line-height:1.7;padding:2px 0 0;overflow-wrap:anywhere}
+  .intext + .intext{margin-top:6px}
+  .intext b{font-weight:600}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#f1efe7;
+       color:var(--accent-dk);border:1px solid #e8e0c8;margin-left:6px;vertical-align:1px}
+  .notes{margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .notes ul{margin:6px 0 0;padding-left:18px}
+  .notes li{margin:3px 0}
+  .notes .warn{color:var(--warn)}
+  details{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+  table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  code{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:#f4f2ec;padding:1px 5px;border-radius:4px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+         background:#16181d;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;
+         transition:.18s;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>BibTeX → APA 7</h1>
+    <p>Paste the BibTeX from a Hugging Face model page (⋯ → “Cite this model”) or from the model card’s Citation section. The reference is editable, so you can fix capitalisation the heuristic can’t guess.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="lbl"><span>Input · BibTeX</span><span id="etype">—</span></div>
+      <textarea id="bib" spellcheck="false" placeholder="@misc{bigscience_workshop_2022,
+  author = {{BigScience Workshop}},
+  title  = {{BLOOM} (Revision 4ab0472)},
+  year   = 2022,
+  url    = {https://huggingface.co/bigscience/bloom},
+  doi    = {10.57967/hf/0003},
+  publisher = {Hugging Face}
+}"></textarea>
+      <div class="row">
+        <button class="primary" id="convert">Convert</button>
+        <button id="ex-model">Example: model</button>
+        <button id="ex-paper">Example: paper</button>
+        <button id="clear">Clear</button>
+      </div>
+
+      <fieldset>
+        <legend>Overrides</legend>
+        <div class="opt">
+          <label for="rtype">Cite as</label>
+          <select id="rtype">
+            <option value="auto">Auto-detect</option>
+            <option value="software">Model / software</option>
+            <option value="article">Journal article</option>
+            <option value="proceedings">Conference paper</option>
+          </select>
+        </div>
+        <div class="opt">
+          <label for="desc">Bracketed description</label>
+          <select id="desc">
+            <option>Computer software</option>
+            <option>Large language model</option>
+            <option>Pre-trained language model</option>
+            <option>Source code</option>
+            <option>Data set</option>
+            <option>Mobile app</option>
+          </select>
+        </div>
+        <div class="opt"><input type="checkbox" id="pub" checked><label for="pub">Include publisher (Hugging Face) when known</label></div>
+        <div class="opt"><input type="checkbox" id="ver" checked><label for="ver">Include version / revision when present</label></div>
+      </fieldset>
+    </section>
+
+    <section class="panel">
+      <div class="out-head">
+        <span>Reference list entry</span>
+        <button id="copy">Copy</button>
+      </div>
+      <div class="ref" id="ref" contenteditable="true" spellcheck="false"></div>
+
+      <div class="out-head" style="margin-top:18px"><span>In-text</span></div>
+      <div class="intext" id="in-paren"></div>
+      <div class="intext" id="in-narr"></div>
+
+      <div class="notes" id="notes"></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>How the mapping works (BibTeX field → APA element)</summary>
+    <table>
+      <thead><tr><th>BibTeX</th><th>APA 7 element</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>author</code></td><td>Author</td><td>“Surname, F. M.”; <code>&amp;</code> before last; <code>{{Org}}</code> kept as a group author</td></tr>
+        <tr><td><code>year</code></td><td>Date</td><td>(2025). Use <code>n.d.</code> if absent; model revision year if the repo was re-released</td></tr>
+        <tr><td><code>title</code></td><td>Title (italic, sentence case)</td><td>Strip “(Revision abc1234)” into the version slot</td></tr>
+        <tr><td><code>version</code> / revision</td><td>(Version 1.2)</td><td>Unitalicised, after the title, before the bracket</td></tr>
+        <tr><td>—</td><td>[Computer software]</td><td>Unitalicised; use [Large language model] for AI tools per APA’s 2026 guidance</td></tr>
+        <tr><td><code>publisher</code></td><td>Publisher</td><td>Omit if identical to the author</td></tr>
+        <tr><td><code>doi</code></td><td>https://doi.org/…</td><td>Takes precedence over the URL</td></tr>
+        <tr><td><code>url</code></td><td>URL</td><td>No “Retrieved from”, no trailing period</td></tr>
+        <tr><td><code>journal</code>, <code>volume</code>, <code>pages</code></td><td>Article source</td><td>Only when you cite the paper rather than the model</td></tr>
+      </tbody>
+    </table>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+const PROPER = new Set(["python","pytorch","tensorflow","jax","hugging","face","transformers","bert","gpt","llama","llama-2","mistral","qwen","gemma","phi","claude","gemini","imagenet","coco","squad","glue","wikipedia","wikitext","english","chinese","french","german","spanish","japanese","korean","arabic","openai","anthropic","google","microsoft","meta","nvidia","stability","diffusers","numpy","pandas","scikit-learn","arxiv"]);
+
+const ACCENTS = [
+  [/\\["']\{?a\}?/g,"ä"],[/\\["']\{?o\}?/g,"ö"],[/\\["']\{?u\}?/g,"ü"],
+  [/\\["']\{?e\}?/g,"ë"],[/\\["']\{?i\}?/g,"ï"],
+  [/\\'\{?e\}?/g,"é"],[/\\'\{?a\}?/g,"á"],[/\\'\{?i\}?/g,"í"],[/\\'\{?o\}?/g,"ó"],[/\\'\{?u\}?/g,"ú"],
+  [/\\`\{?e\}?/g,"è"],[/\\`\{?a\}?/g,"à"],[/\\~\{?n\}?/g,"ñ"],[/\\~\{?o\}?/g,"õ"],
+  [/\\c\{?c\}?/g,"ç"],[/\\ss\b/g,"ß"],[/\\&/g,"&"],[/\\%/g,"%"],[/\\_/g,"_"]
+];
+
+/* ---------- parsing ---------- */
+
+function splitTop(s, sepChar){
+  const out=[]; let depth=0, quote=null, cur="";
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(quote){ cur+=c; if(c===quote && s[i-1]!=="\\") quote=null; continue; }
+    if(c==='"'){ quote='"'; cur+=c; continue; }
+    if(c==="{"){ depth++; cur+=c; continue; }
+    if(c==="}"){ depth--; cur+=c; continue; }
+    if(c===sepChar && depth===0){ out.push(cur); cur=""; continue; }
+    cur+=c;
+  }
+  out.push(cur);
+  return out;
+}
+
+function stripOuter(v){
+  v=v.trim();
+  if(v.length>1 && v[0]==="{" && v[v.length-1]==="}"){
+    let d=0,ok=true;
+    for(let i=0;i<v.length;i++){
+      if(v[i]==="{") d++;
+      else if(v[i]==="}"){ d--; if(d===0 && i<v.length-1){ ok=false; break; } }
+    }
+    if(ok) return v.slice(1,-1);
+  }
+  if(v.length>1 && v[0]==='"' && v[v.length-1]==='"') return v.slice(1,-1);
+  return v;
+}
+
+function cleanValue(v){
+  v = stripOuter(v);
+  v = v.replace(/[{}]/g,"");
+  ACCENTS.forEach(([re,ch])=>{ v=v.replace(re,ch); });
+  return v.replace(/\s+/g," ").trim();
+}
+
+function parseBibtex(src){
+  const entries=[]; let i=0;
+  while(i<src.length){
+    const at=src.indexOf("@",i);
+    if(at<0) break;
+    let j=at+1;
+    while(j<src.length && /[A-Za-z]/.test(src[j])) j++;
+    const type=src.slice(at+1,j).toLowerCase();
+    while(j<src.length && /\s/.test(src[j])) j++;
+    if(src[j]!=="{" && src[j]!=="("){ i=j+1; continue; }
+    const open=src[j], close= open==="{" ? "}" : ")";
+    let depth=0,k=j;
+    for(;k<src.length;k++){
+      if(src[k]==="{") depth++;
+      else if(src[k]==="}"){ depth--; if(depth===0) break; }
+      else if(src[k]===close && open==="(" && depth===0) break;
+    }
+    const body=src.slice(j+1,k);
+    i=k+1;
+    if(["comment","preamble","string"].includes(type)) continue;
+
+    const chunks=splitTop(body,",");
+    const key=(chunks.shift()||"").trim();
+    const fields={};
+    chunks.forEach(ch=>{
+      const eq=ch.indexOf("=");
+      if(eq<0) return;
+      const name=ch.slice(0,eq).trim().toLowerCase();
+      if(!name) return;
+      fields[name]=cleanValue(ch.slice(eq+1));
+    });
+    entries.push({type,key,fields});
+  }
+  return entries;
+}
+
+function splitAuthors(s){
+  const parts=[]; let depth=0, cur="";
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==="{"){ depth++; cur+=c; continue; }
+    if(c==="}"){ depth--; cur+=c; continue; }
+    if(depth===0 && /\s/.test(c)){
+      const m=s.slice(i).match(/^\s+and\s+/i);
+      if(m){ parts.push(cur); cur=""; i+=m[0].length-1; continue; }
+    }
+    cur+=c;
+  }
+  if(cur.trim()) parts.push(cur);
+  return parts.map(p=>p.trim()).filter(Boolean);
+}
+
+function initialise(given){
+  return given.split(/\s+/).filter(Boolean).map(part=>{
+    if(part.length<=2 && /^[A-Z]{1,2}\.?$/.test(part)) return part.replace(/\.?$/,".").toUpperCase();
+    return part.split("-").map(seg=>{
+      if(!seg) return "";
+      return seg[0].toUpperCase()+".";
+    }).filter(Boolean).join("-");
+  }).join(" ");
+}
+
+function formatName(raw){
+  let a=raw.trim();
+  if(/^\{.*\}$/.test(a)) return a.replace(/^\{+|\}+$/g,"").trim(); // group author
+  a=a.replace(/[{}]/g,"").trim();
+  if(!a) return "";
+  if(a.includes(",")){
+    const [last,given]=a.split(",");
+    const l=last.trim(), g=(given||"").trim();
+    return g ? `${l}, ${initialise(g)}` : l;
+  }
+  const bits=a.split(/\s+/);
+  if(bits.length===1) return bits[0];
+  const last=bits.pop();
+  return `${last}, ${initialise(bits.join(" "))}`;
+}
+
+function authorBlock(raw){
+  if(!raw) return {text:"", names:[], group:false};
+  const list=splitAuthors(raw).map(formatName).filter(Boolean);
+  if(!list.length) return {text:"", names:[], group:false};
+  const isGroup = splitAuthors(raw).length===1 && /^\{.*\}$/.test(raw.trim());
+  let text;
+  if(list.length===1) text=list[0];
+  else if(list.length===2) text=`${list[0]}, & ${list[1]}`;
+  else text=list.slice(0,-1).join(", ")+", & "+list[list.length-1];
+  return {text, names:list, group:isGroup};
+}
+
+/* ---------- style helpers ---------- */
+
+function sentenceCase(str){
+  const tokens=str.split(/(\s+)/);
+  let clauseStart=true, out="";
+  tokens.forEach(tok=>{
+    if(/^\s*$/.test(tok)){ out+=tok; return; }
+    const m=tok.match(/^([\(\[]?)(.*?)([\)\]]?[.,;:?!]*)$/);
+    let lead=m?m[1]:"", core=m?m[2]:tok, trail=m?m[3]:"";
+    if(lead==="(") clauseStart=true;
+    if(core){
+      const internalCaps=/[A-Z]/.test(core.slice(1));
+      const acronym=/^[A-Z0-9][A-Z0-9\-\.]{1,}$/.test(core);
+      const hasDigit=/\d/.test(core);
+      const proper=PROPER.has(core.toLowerCase());
+      if(!clauseStart && !internalCaps && !acronym && !hasDigit && !proper && core!=="I"){
+        core=core.toLowerCase();
+      } else if(clauseStart && core===core.toUpperCase() && core.length>1 && /[A-Z]{2,}/.test(core)){
+        core=core[0]+core.slice(1).toLowerCase();
+      }
+    }
+    out+=lead+core+trail;
+    clauseStart=/[:?!]$/.test(trail);
+  });
+  out=out.trim();
+  return out.charAt(0).toUpperCase()+out.slice(1);
+}
+
+function cleanLink(f){
+  if(f.doi){
+    const d=f.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i,"").replace(/^doi:\s*/i,"").trim();
+    return "https://doi.org/"+d;
+  }
+  if(f.url) return f.url.replace(/[.,;]$/,"");
+  if(f.eprint){
+    const id=f.eprint.replace(/^arxiv:/i,"");
+    return "https://arxiv.org/abs/"+id;
+  }
+  return "";
+}
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---------- main ---------- */
+
+let lastEntry=null;
+
+function convert(){
+  const src=$("#bib").value.trim();
+  const notes=[];
+  const entries=parseBibtex(src);
+
+  if(!entries.length){
+    $("#ref").innerHTML="";
+    $("#in-paren").textContent="";
+    $("#in-narr").textContent="";
+    $("#etype").textContent="—";
+    $("#notes").innerHTML = src ? `<span class="warn">No BibTeX entry found — make sure it starts with @misc{… or @article{…</span>` : "";
+    lastEntry=null;
+    return;
+  }
+
+  const entry=entries[0];
+  const f=entry.fields;
+  lastEntry=entry;
+  $("#etype").textContent="@"+entry.type;
+
+  if(entries.length>1) notes.push(`Found ${entries.length} entries; using the first (@${entry.type}{${entry.key}}).`);
+
+  /* version / revision extracted from title */
+  let title=f.title||"";
+  let version=f.version||"";
+  const rev=title.match(/\(Revision\s+([0-9a-zA-Z]{4,})\)/i);
+  if(rev){ version="Revision "+rev[1]; title=title.replace(rev[0],"").trim(); }
+
+  const mode=$("#rtype").value;
+  let kind=mode;
+  if(mode==="auto"){
+    if(entry.type==="article") kind="article";
+    else if(["inproceedings","conference","proceedings"].includes(entry.type)) kind="proceedings";
+    else kind="software";
+  }
+
+  const authors=authorBlock(f.author);
+  const year=(f.year||"").match(/\d{4}/)?.[0] || "n.d.";
+  const titleSc=sentenceCase(title|| f.booktitle || "");
+  const link=cleanLink(f);
+  const desc=$("#desc").value;
+  const wantPub=$("#pub").checked;
+  const wantVer=$("#ver").checked && !!version;
+
+  let publisher=f.publisher||"";
+  if(!publisher && /huggingface\.co/i.test(f.url||"")) publisher="Hugging Face";
+  if(publisher && authors.text && publisher.toLowerCase().replace(/[^a-z]/g,"")===authors.text.toLowerCase().replace(/[^a-z]/g,"")) publisher="";
+
+  let html="", plain="";
+
+  if(kind==="software"){
+    const a = authors.text ? authors.text+". " : (titleSc+".");
+    const head = authors.text ? "" : "";
+    const versionPart = wantVer ? ` (Version ${esc(version)})` : "";
+    html = `<span>${esc(a)}</span> (${year}). <i>${esc(titleSc)}</i>${versionPart} [${esc(desc)}].`;
+    if(wantPub && publisher) html += ` ${esc(publisher)}.`;
+    if(link) html += ` ${esc(link)}`;
+    if(!link) notes.push(`<span class="warn">No DOI or URL in the entry — APA needs one for software.</span>`);
+    if(!authors.text) notes.push(`<span class="warn">No author field: the title moved into the author position, as APA requires.</span>`);
+  }
+
+  if(kind==="article"){
+    const a = authors.text ? authors.text+". " : "";
+    const journal=f.journal||f.journaltitle||"";
+    const vol=f.volume||"", num=f.number||f.issue||"", pages=f.pages||"";
+    if(!journal){
+      html = `${esc(a)}(${year}). <i>${esc(titleSc)}</i> [Preprint]. arXiv. ${esc(link)}`;
+      notes.push(`No journal field — formatted as an arXiv/preprint entry.`);
+    } else {
+      let src2=`<i>${esc(journal)}</i>`;
+      if(vol) src2+=`, <i>${esc(vol)}</i>`;
+      if(num) src2+=`(${esc(num)})`;
+      if(pages) src2+=`, ${esc(pages.replace(/--/g,"–"))}`;
+      html = `${esc(a)}(${year}). ${esc(titleSc)}. ${src2}.`;
+      if(link) html += ` ${esc(link)}`;
+    }
+  }
+
+  if(kind==="proceedings"){
+    const a = authors.text ? authors.text+". " : "";
+    const book=f.booktitle||f.eventtitle||"Proceedings";
+    const pages=f.pages?` (pp. ${esc(f.pages.replace(/--/g,"–"))})`:"";
+    html = `${esc(a)}(${year}). ${esc(titleSc)}. In <i>${esc(sentenceCase(book))}</i>${pages}.`;
+    if(wantPub && publisher) html += ` ${esc(publisher)}.`;
+    if(link) html += ` ${esc(link)}`;
+    notes.push(`Conference entries vary by publisher — check page numbers and proceedings title against the original.`);
+  }
+
+  $("#ref").innerHTML=html;
+
+  /* in-text */
+  const names=authors.names;
+  let short;
+  if(!names.length) short=null;
+  else if(names.length===1) short=names[0];
+  else if(names.length===2) short=`${names[0]} & ${names[1]}`;
+  else short=`${names[0]} et al.`;
+
+  const label = short || `“${titleSc}”`;
+  $("#in-paren").innerHTML = `<b>Parenthetical</b> (${esc(label)}, ${year})`;
+  $("#in-narr").innerHTML = `<b>Narrative</b> ${esc(label)} (${year})`;
+
+  if(!f.author) notes.push(`No <code>author</code> field: confirm the responsible organisation (often the repo owner).`);
+  if(year==="n.d.") notes.push(`No year found — using <code>n.d.</code>`);
+  if(kind==="software" && !wantVer && version) notes.push(`Version <code>${esc(version)}</code> found but excluded. APA dropped version numbers for AI-tool references in 2026; they’re still standard for software.`);
+  notes.push(`Check capitalisation of proper nouns in the title — sentence case is applied by rule, and the field above is editable.`);
+
+  $("#notes").innerHTML = notes.length ? "<ul>"+notes.map(n=>`<li>${n}</li>`).join("")+"</ul>" : "";
+}
+
+/* ---------- ui ---------- */
+
+function flash(msg){
+  const t=$("#toast");
+  t.textContent=msg; t.classList.add("on");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),1600);
+}
+
+async function copyRef(){
+  const el=$("#ref");
+  if(!el.innerText.trim()){ flash("Nothing to copy yet"); return; }
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([el.innerHTML],{type:"text/html"}),
+        "text/plain": new Blob([el.innerText],{type:"text/plain"})
+      })]);
+      flash("Copied with italics"); return;
+    }
+    await navigator.clipboard.writeText(el.innerText);
+    flash("Copied"); return;
+  }catch(e){ /* fall through */ }
+  try{
+    const r=document.createRange(); r.selectNodeContents(el);
+    const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    document.execCommand("copy"); sel.removeAllRanges();
+    flash("Copied");
+  }catch(e){ flash("Copy blocked — select the text manually"); }
+}
+
+const EXAMPLES={
+  model:`@misc{bigscience_workshop_2022,
+  author    = {{BigScience Workshop}},
+  title     = {{BLOOM} (Revision 4ab0472)},
+  year      = 2022,
+  url       = {https://huggingface.co/bigscience/bloom},
+  doi       = {10.57967/hf/0003},
+  publisher = {Hugging Face}
+}`,
+  paper:`@article{touvron2023llama,
+  author  = {Touvron, Hugo and Lavril, Thibaut and Izacard, Gautier and others},
+  title   = {LLaMA: Open and Efficient Foundation Language Models},
+  journal = {arXiv},
+  year    = {2023},
+  doi     = {10.48550/arXiv.2302.13971}
+}`
+};
+
+document.addEventListener("DOMContentLoaded",()=>{
+  $("#bib").value=EXAMPLES.model;
+  convert();
+  $("#convert").addEventListener("click",convert);
+  $("#bib").addEventListener("input",()=>{ clearTimeout(window._t); window._t=setTimeout(convert,220); });
+  ["rtype","desc","pub","ver"].forEach(id=>$("#"+id).addEventListener("change",convert));
+  $("#ex-model").addEventListener("click",()=>{ $("#bib").value=EXAMPLES.model; $("#rtype").value="software"; convert(); });
+  $("#ex-paper").addEventListener("click",()=>{ $("#bib").value=EXAMPLES.paper; $("#rtype").value="article"; convert(); });
+  $("#clear").addEventListener("click",()=>{ $("#bib").value=""; convert(); $("#bib").focus(); });
+  $("#copy").addEventListener("click",copyRef);
+});
+</script>
+</body>
+</html>

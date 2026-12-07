@@ -1,0 +1,70 @@
+---
+
+# These are the official yaml confiugration files for the RAD-MTA project. 
+
+services:
+  surrealdb:
+    port: 65002
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: surrealdb
+    connection_pool_size: 16
+    connection_timeout: 120
+
+  tei_embeddings:
+    port: 65003
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: Alibaba-NLP/gte-modernbert-base
+    max_tokens: 8192
+    body: 8190
+
+  tei_emotions:
+    port: 65004
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: cirimus/modernbert-large-go-emotions
+    max_tokens: 8192
+    body: 8190
+
+  tei_reranking:
+    port: 65005
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: Alibaba-NLP/gte-reranker-modernbert-base
+    max_tokens: 8192
+    body: 8190
+
+  vllm:
+    port: 65005
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: google/gemma-4-31B-it-qat-w4a16-ct
+    max_tokens: 8192
+    body: 8190
+
+  ollama:
+    port: 65006
+    host: localhost
+    user: root
+    pass: root
+    namespace: radmta
+    database: natalism
+    model_name: google/gemma-4-31B-it-qat-w4a16-ct
+    max_tokens: 8192
+    body: 8190
