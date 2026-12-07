@@ -464,6 +464,87 @@ function run_thread_topic_prototype(; n_threads::Int = 36,
 end
 
 
+
+function retrieve_full_thread(thread_name::AbstractString)
+    
+    
+end
+
+
+
+
+
+
+function retrieve_random_documents(document_type::AbstractString, n::Int = 10)
+
+    # short circuiting for empty document in the parameter list
+    if isempty(document_type)
+        error("Document type cannot be empty")
+    end
+
+    # short circuiting for negative number of documents to retrieve
+    if n <= 0
+        error("Number of documents to retrieve must be greater than 0")
+    end
+
+    _query_string::String = ""; #construction of a string, instantiating the variable here
+
+        if document_type == "post" || document_type == "posts"
+            _query_string = "SELECT * FROM documents WHERE kind = 'post' ORDER BY rand() LIMIT $(n);"
+        elseif document_type == "comment" || document_type == "comments"
+            _query_string = "SELECT * FROM documents WHERE kind = 'comment' ORDER BY rand() LIMIT $(n);"
+        elseif document_type == "all" || document_type == "all_documents" || document_type == "any"
+            _query_string = "SELECT * FROM documents ORDER BY rand() LIMIT $(n);"
+        else
+            error("Invalid document type: $document_type")
+        end
+
+    return surreal_sql(_query_string)
+    
+end
+
+
+function retrieve_document_by_id(document_id::AbstractString)
+
+    if isempty(document_id)
+        error("Document ID cannot be empty")
+    end
+
+    _query_string::String = "SELECT * FROM documents WHERE id = $(document_id);"
+
+    return surreal_sql(_query_string)
+
+end 
+
+
+function retrieve_random_document_ids(document_type::AbstractString, n::Int = 10)
+
+    if isempty(document_type)
+        error("Document type cannot be empty")
+    end
+
+    if n <= 0
+        error("Number of documents to retrieve must be greater than 0")
+    end
+
+
+    _query_string::String = "";
+
+    if document_type == "post" || document_type == "posts"
+        _query_string = "SELECT id FROM documents WHERE kind = 'post' ORDER BY rand() LIMIT $(n);"
+    elseif document_type == "comment" || document_type == "comments"
+        _query_string = "SELECT id FROM documents WHERE kind = 'comment' ORDER BY rand() LIMIT $(n);"
+    elseif document_type == "all" || document_type == "all_documents" || document_type == "any"
+        _query_string = "SELECT id FROM documents ORDER BY rand() LIMIT $(n);"
+    else
+        error("Invalid document type: $document_type")
+    end
+
+    return surreal_sql(_query_string)
+end
+
+
+
 ###############################################################################################
 ###################################### MAIN ###################################################
 ###############################################################################################
