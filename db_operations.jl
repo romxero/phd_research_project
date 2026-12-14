@@ -624,6 +624,22 @@ function retrieve_random_documents_by_date_range(document_type::AbstractString, 
 
 
 end
+
+
+
+using TextAnalysis
+
+function simple_doc_top_terms(text::AbstractString, n::Int = 10)
+    d = StringDocument(text)
+    remove_case!(d)
+    prepare!(d, strip_punctuation | strip_stop_words)
+    top_terms(d, n)   # Vector of (term => count) pairs
+end
+
+
+
+
+#doc_top_terms(_query_result[2]["analysis_text"], 10)
 ###############################################################################################
 ###################################### MAIN ###################################################
 ###############################################################################################
