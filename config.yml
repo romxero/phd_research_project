@@ -2,6 +2,8 @@
 
 # These are the official yaml confiugration files for the RAD-MTA project. 
 
+
+# Services configuration -- The services to run RAD-MTA -> Database, Embeddings, Emotions, Reranking, VLLM, Ollama.
 services:
   surrealdb:
     port: 65002
@@ -68,3 +70,20 @@ services:
     model_name: google/gemma-4-31B-it-qat-w4a16-ct
     max_tokens: 8192
     body: 8190
+
+
+
+# Scheduler configuration -- The scheduler used to run RAD-MTA tasks on a cluster of machines. -> Flux, Slurm, etc.
+scheduler:
+  type: "flux"
+  path: ""
+  sleep_time: 10
+  max_retries: 3
+  retry_delay: 10
+  max_workers: 10
+  max_queue_size: 100
+  max_task_size: 100
+  max_task_time: 100
+  max_task_retries: 3
+  max_task_retry_delay: 10
+  max_task_retry_delay: 10
