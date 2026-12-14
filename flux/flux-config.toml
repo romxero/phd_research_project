@@ -1,0 +1,9 @@
+# One scheduled GPU. The 780M is not in this set.
+# gpu = "ignore" keeps broker startup from failing if hwloc also
+# sees the AMD device. The scheduler still hands out the GPU below.
+[resource.verify]
+gpu = "ignore"
+[[resource.config]]
+hosts = "ai-brute"
+cores = "0-15"
+gpus = "0"

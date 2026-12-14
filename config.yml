@@ -71,19 +71,12 @@ services:
     max_tokens: 8192
     body: 8190
 
-
-
 # Scheduler configuration -- The scheduler used to run RAD-MTA tasks on a cluster of machines. -> Flux, Slurm, etc.
 scheduler:
   type: "flux"
   path: ""
+  management_node: "localhost"
   sleep_time: 10
   max_retries: 3
   retry_delay: 10
   max_workers: 10
-  max_queue_size: 100
-  max_task_size: 100
-  max_task_time: 100
-  max_task_retries: 3
-  max_task_retry_delay: 10
-  max_task_retry_delay: 10
