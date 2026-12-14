@@ -3,7 +3,8 @@
 # sees the AMD device. The scheduler still hands out the GPU below.
 [resource.verify]
 gpu = "ignore"
+
 [[resource.config]]
 hosts = "ai-brute"
-cores = "0-15"
-gpus = "0"
+cores = "0-7"
+gpus = "0-1"
